@@ -1,142 +1,23 @@
-# 📡 BLE-Based Covert Channel in Air-Gapped Systems
+# BLE Covert Channel Research in Air-Gapped Systems
 
-## 📌 Overview
+This repository documents Bluetooth Low Energy (BLE) covert channel research. The [project report](docs/Project%20-%20report.pdf) describes experiments and a detection prototype. Implementation source is not published here.
 
-This project explores a covert communication channel that exploits Bluetooth Low Energy (BLE) to exfiltrate data from air-gapped systems.
+## Implementation scope
 
-Air-gapped systems rely on physical isolation for security. However, modern devices with built-in BLE introduce potential side-channel communication paths that can bypass traditional network isolation.
+The separately inspected package contains a Node.js BLE peripheral using bleno, configuration, and bundled dependencies. It supports connected GATT command writes, response notifications, local file and command handling, indexed response chunks, and requested retransmissions. The package lacks the complementary central application, detector, benchmark harness, and raw measurement logs.
 
----
+The report describes a Node.js/Noble central and Swift/CoreBluetooth peripheral. The inspected Node.js/bleno peripheral differs from the reported test implementation. Its application pacing settings do not establish negotiated BLE parameters or measured throughput.
 
-## 🚀 Key Contributions
+See [ARCHITECTURE.md](ARCHITECTURE.md) for details and limitations.
 
-* 📡 Designed a **connection-based covert communication channel using BLE**
-* ⚡ Achieved **15–29 KB/s data exfiltration rate**
-* 🚀 Demonstrated **64–127× improvement** over advertisement-based methods
-* 🔁 Enabled **bidirectional communication without pairing or user interaction**
-* 🛡️ Proposed a **detection approach using BLE sniffing and behavioral analysis**
+## Reported results
 
----
+Section V describes 200 KB transfers and end-to-end throughput measurements. Table I reports 29.97 KB/s at 0 feet for two Apple Silicon Macs, 22.1 KB/s at 50 feet in the same room, and failure at 70 feet. With a closed door, throughput was 19.9 KB/s at 50 feet and the connection failed at 60 feet. Table II reports 15.2 KB/s at 0 feet for an Apple Silicon and Intel Mac pair, 0.4 KB/s at 120 feet, and failure at 125 feet.
 
-## 🧠 Core Concept
+The reported 64–127× improvement compares close-range results with a published 236 bytes/s advertisement baseline. The report does not establish a matched hardware comparison or provide trial counts and statistical uncertainty. These experiments were not independently repeated during the package review.
 
-### 🔗 Connection-Based BLE Communication
+## Detection research
 
-Unlike traditional approaches using BLE advertisements, this system leverages:
+Section VI describes a proof of concept using an nRF52840 dongle, Raccoon firmware, Python processing, and a Flask dashboard. It uses cumulative data volume for alerts. The report identifies pairing detection as unfinished and provides no quantitative accuracy evaluation. The inspected peripheral package contains no detector.
 
-* BLE **connection mode**
-* Higher bandwidth data transfer
-* Bidirectional communication
-
----
-
-### 🔁 Covert Data Exfiltration
-
-* Operates without user interaction
-* Uses GATT-based communication
-* Enables command-and-control (C2) channel
-* Supports structured data transfer via fragmentation
-
----
-
-### 🛡️ Detection Strategy
-
-To counter this threat, the project proposes:
-
-* BLE traffic monitoring using sniffing tools
-* Behavioral detection based on:
-
-  * Unusual connection patterns
-  * High-volume data transfer
-  * Lack of pairing/authentication
-
----
-
-## 🛠️ Technologies
-
-* Bluetooth Low Energy (BLE)
-* GATT Protocol
-* BLE Sniffing (nRF52840)
-* macOS / BLE-enabled systems
-
----
-
-## 📊 Experimental Highlights
-
-* Data Rate: **15.2 – 29.97 KB/s**
-* Communication Range: **50 – 125 feet**
-* Channels Used: 37 frequency-hopping channels
-
----
-
-## 📂 Project Structure
-
-```
-ble-airgap-covert-channel/
-├── README.md
-├── ARCHITECTURE.md
-├── docs/
-│   └── project-report.pdf
-└── assets/
-```
-
----
-
-## 📄 Research Paper
-
-👉 [View Full Report](https://github.com/Jodan-jd/ble-airgap-covert-channel/blob/main/docs/Project%20-%20report.pdf)
-
-
----
-
-## 🧩 Architecture
-
-👉 Detailed system design and communication flow available in:
-ARCHITECTURE.md
-
----
-
-## 🔐 Implementation Note
-
-The implementation code for this project is not publicly shared due to the sensitive nature of the research.
-
-This repository focuses on:
-
-* System design
-* Research insights
-* Security implications
-
----
-
-## 🎯 Key Insights
-
-* Air-gap isolation is not sufficient in modern environments
-* BLE introduces covert communication risks
-* Connection-based techniques significantly increase attack capability
-* Detection requires behavioral and protocol-level analysis
-
----
-
-## ⚠️ Ethical Consideration
-
-This work is intended for:
-
-* Security research
-* Defensive system design
-* Awareness of emerging threats
-
-Not for malicious use.
-
----
-
-## 🧠 Perspective
-
-This project reflects my interest in:
-
-* Advanced threat modeling
-* Wireless and embedded security
-* Covert communication channels
-* Bridging offensive research with defensive strategies
-
----
-
+This work is intended for authorized security research and defensive study.
