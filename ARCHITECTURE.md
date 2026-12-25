@@ -1,181 +1,29 @@
-# 📡 System Architecture — BLE Covert Channel in Air-Gapped Systems
+# BLE Peripheral Architecture
 
-## 📌 Overview
+This document describes the separately inspected Node.js peripheral package and its relationship to the [research report](docs/Project%20-%20report.pdf). The review used static inspection. Hardware behavior was not independently tested.
 
-This document describes the system architecture of a covert communication channel that leverages Bluetooth Low Energy (BLE) to exfiltrate data from air-gapped environments.
+## Component boundaries
 
-The system is designed to bypass traditional network isolation by exploiting BLE connection capabilities available in modern computing devices.
+The package contains a bleno peripheral, configuration, and bundled dependencies. The peripheral advertises for discovery and exposes a GATT service with a writable command characteristic and a notification response characteristic. The complementary central application is absent. Receiver-side reconstruction and recovery therefore remain unverified.
 
----
+The peripheral handles local file reads and shell commands with the running process's permissions. It does not implement initial compromise or persistence. Command senders are not authenticated by the application. Platform pairing and consent behavior depend on the operating system and were not tested.
 
-## 🧠 Architecture Summary
+## Response handling
 
-The system consists of two primary components:
+The peripheral fragments responses into indexed notifications, sends them with application-level pacing, and retains chunks for requested retransmission. Acknowledgments are recognized without updating transfer state. The configured chunk size leaves up to 97 payload bytes after a four-byte index. The application uses a nominal 30 ms pacing interval and batches of six. These settings do not establish the negotiated MTU or controller behavior. Notification size is not adapted to the value supplied by the subscription callback.
 
-* **Transmitter (Air-Gapped System)**
-* **Receiver (External Device / Attacker System)**
+## Relationship to the report
 
-Communication is established using BLE connection mode without requiring device pairing or user interaction.
+Section IV-D describes a Node.js/Noble central and Swift/CoreBluetooth peripheral, with a different notification layout. The inspected package uses Node.js/bleno for the peripheral. The reported measurements cannot be attributed to this exact package from the available evidence.
 
----
+Section V describes 200 KB transfers and end-to-end measurements. Table I reports 29.97 KB/s at close range for two Apple Silicon Macs, 22.1 KB/s at 50 feet in the same room, and failure at 70 feet. With a closed door, the result was 19.9 KB/s at 50 feet and failure at 60 feet. Table II reports 15.2 KB/s at close range for an Apple Silicon and Intel pair, 0.4 KB/s at 120 feet, and failure at 125 feet.
 
-## 🔗 High-Level Communication Flow
+The reported 64–127× comparison uses a published advertisement baseline of 236 bytes/s. Trial counts and statistical uncertainty are unspecified. The package lacks the central application, benchmark harness, and raw logs needed for replication.
 
-```id="jhjcbi"
-[Air-Gapped Device]  →  BLE Connection  →  [Receiver Device]
-       (Data Source)                           (Data Sink)
-```
+## Detection research
 
----
+Section VI describes a proof of concept using an nRF52840 dongle with Raccoon firmware, Python processing, and a Flask dashboard. The prototype uses cumulative data volume for alerts. Pairing detection was unfinished, and quantitative detection accuracy is unreported. The inspected package contains no sniffer integration or detector.
 
-## ⚙️ System Components
+## Validation
 
-### 🖥️ 1. Air-Gapped Device (Transmitter)
-
-* Contains sensitive data
-* Runs covert transmission logic
-* Uses BLE peripheral role
-* Encodes and fragments data for transmission
-
-#### Responsibilities:
-
-* Establish BLE connection
-* Accept commands from receiver
-* Read sensitive data (files, system info)
-* Transmit data in chunks
-
----
-
-### 📡 2. Receiver Device (Attacker System)
-
-* Located within BLE range
-* Acts as BLE central device
-* Initiates connection and controls communication
-
-#### Responsibilities:
-
-* Discover BLE devices
-* Establish connection
-* Send commands
-* Receive and reconstruct data
-
----
-
-## 🔁 Communication Protocol
-
-### BLE Mode Used:
-
-* **Connection Mode (NOT advertisement mode)**
-
-### Key Characteristics:
-
-* Bidirectional communication
-* No pairing required
-* Uses GATT services
-
----
-
-### 🧩 GATT Structure
-
-* **Service UUID** → identifies covert service
-* **Command Characteristic** → Receiver → Transmitter
-* **Response Characteristic** → Transmitter → Receiver
-
----
-
-## 🔄 Data Flow
-
-### Step-by-step process:
-
-1. Receiver scans for BLE devices
-2. Detects transmitter using predefined identifiers
-3. Establishes BLE connection
-4. Sends command (e.g., request file/data)
-5. Transmitter processes command
-6. Data is fragmented into chunks
-7. Transmitter sends data via BLE packets
-8. Receiver reconstructs original data
-
----
-
-## ⚡ Performance Optimization
-
-The system improves throughput by:
-
-* Using **connection mode instead of advertisement mode**
-* Leveraging:
-
-  * 37 frequency-hopping data channels
-  * Multiple packets per connection event
-* Implementing batch transmission
-
----
-
-## 📊 Performance Characteristics
-
-* Data Rate: **15–29 KB/s**
-* Range: **50–125 feet**
-* Communication Type: Bidirectional
-* Detection Difficulty: Moderate to High
-
----
-
-## 🛡️ Detection Architecture
-
-A defensive monitoring system can be implemented using BLE sniffing tools.
-
-### Detection Strategy:
-
-* Monitor BLE traffic patterns
-* Identify:
-
-  * High data throughput
-  * Absence of pairing
-  * Continuous connections
-* Use behavioral heuristics rather than signatures
-
----
-
-## ⚠️ Threat Model
-
-### Assumptions:
-
-* Both devices are pre-compromised
-* BLE capability is enabled
-* Devices are within communication range
-
----
-
-### Attack Capabilities:
-
-* Data exfiltration
-* Remote command execution
-* Persistent covert communication
-
----
-
-## 🔐 Security Implications
-
-* Air-gap isolation is no longer sufficient
-* BLE introduces covert channels in modern systems
-* Traditional network monitoring cannot detect this activity
-
----
-
-## 🎯 Design Insights
-
-* Connection-based BLE communication significantly increases attack efficiency
-* Covert channels can exist without user interaction
-* Detection requires protocol-level monitoring
-
----
-
-## ⚠️ Ethical Note
-
-This architecture is presented for:
-
-* Security research
-* Defensive system design
-* Awareness of emerging threats
-
-Not for malicious use.
+The package was reviewed without running the code or performing BLE hardware tests. The report documents experiments on the system described in the paper. Compatibility, pairing behavior, throughput, and range for the inspected package remain unverified.
